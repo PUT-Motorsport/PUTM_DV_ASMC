@@ -17,6 +17,7 @@
   */
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
+extern "C" {
 #include "main.h"
 #include "cmsis_os.h"
 #include "adc.h"
@@ -25,7 +26,7 @@
 #include "usart.h"
 #include "spi.h"
 #include "gpio.h"
-
+}
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 
@@ -53,8 +54,10 @@
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
+extern "C" {
 void SystemClock_Config(void);
 void MX_FREERTOS_Init(void);
+}
 /* USER CODE BEGIN PFP */
 
 /* USER CODE END PFP */
