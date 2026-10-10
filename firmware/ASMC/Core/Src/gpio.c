@@ -38,6 +38,7 @@
         * Output
         * EVENT_OUT
         * EXTI
+     PB15   ------> SPI2_MOSI
 */
 void MX_GPIO_Init(void)
 {
@@ -51,17 +52,19 @@ void MX_GPIO_Init(void)
   __HAL_RCC_GPIOB_CLK_ENABLE();
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOC, STBY_CAN_1_Pin|STBY_CAN_2_Pin, GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(GPIOC, STBY_CAN_1_Pin|STBY_CAN_2_Pin|ASSI_SIG2_Pin|LHI1_Pin
+                          |LHI0_Pin|DEBUG_LED_3_Pin|DEBUG_LED_2_Pin|DEBUG_LED_1_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOA, RES_BYPASS_Pin|SPI1_NSS_Pin, GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(GPIOA, RES_BYPASS_Pin|SPI1_CSN1_Pin|SPI1_CSN2_Pin|DEBUG_LED_4_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOB, DEBUG_LED_1_Pin|DEBUG_LED_2_Pin|DEBUG_LED_3_Pin|DEBUG_LED_4_Pin
-                          |ASSI_DI_Pin|ASSI_DO_Pin, GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_1, GPIO_PIN_RESET);
 
-  /*Configure GPIO pins : STBY_CAN_1_Pin STBY_CAN_2_Pin */
-  GPIO_InitStruct.Pin = STBY_CAN_1_Pin|STBY_CAN_2_Pin;
+  /*Configure GPIO pins : STBY_CAN_1_Pin STBY_CAN_2_Pin ASSI_SIG2_Pin LHI1_Pin
+                           LHI0_Pin DEBUG_LED_3_Pin DEBUG_LED_2_Pin DEBUG_LED_1_Pin */
+  GPIO_InitStruct.Pin = STBY_CAN_1_Pin|STBY_CAN_2_Pin|ASSI_SIG2_Pin|LHI1_Pin
+                          |LHI0_Pin|DEBUG_LED_3_Pin|DEBUG_LED_2_Pin|DEBUG_LED_1_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
@@ -73,21 +76,33 @@ void MX_GPIO_Init(void)
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
 
-  /*Configure GPIO pins : RES_BYPASS_Pin SPI1_NSS_Pin */
-  GPIO_InitStruct.Pin = RES_BYPASS_Pin|SPI1_NSS_Pin;
+  /*Configure GPIO pins : RES_BYPASS_Pin SPI1_CSN1_Pin SPI1_CSN2_Pin DEBUG_LED_4_Pin */
+  GPIO_InitStruct.Pin = RES_BYPASS_Pin|SPI1_CSN1_Pin|SPI1_CSN2_Pin|DEBUG_LED_4_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
 
-  /*Configure GPIO pins : DEBUG_LED_1_Pin DEBUG_LED_2_Pin DEBUG_LED_3_Pin DEBUG_LED_4_Pin
-                           ASSI_DI_Pin ASSI_DO_Pin */
-  GPIO_InitStruct.Pin = DEBUG_LED_1_Pin|DEBUG_LED_2_Pin|DEBUG_LED_3_Pin|DEBUG_LED_4_Pin
-                          |ASSI_DI_Pin|ASSI_DO_Pin;
+  /*Configure GPIO pin : PB1 */
+  GPIO_InitStruct.Pin = GPIO_PIN_1;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
+
+  /*Configure GPIO pin : BUZZER_Pin */
+  GPIO_InitStruct.Pin = BUZZER_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  HAL_GPIO_Init(BUZZER_GPIO_Port, &GPIO_InitStruct);
+
+  /*Configure GPIO pin : ASSI_SIG1_Pin */
+  GPIO_InitStruct.Pin = ASSI_SIG1_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+  GPIO_InitStruct.Alternate = GPIO_AF5_SPI2;
+  HAL_GPIO_Init(ASSI_SIG1_GPIO_Port, &GPIO_InitStruct);
 
 }
 
