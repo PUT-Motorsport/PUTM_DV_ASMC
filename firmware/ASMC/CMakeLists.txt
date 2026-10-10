@@ -43,6 +43,7 @@ add_executable(${CMAKE_PROJECT_NAME}
     Core/Src/CAN_Task.cpp
     Core/Src/IO_Task.cpp
     Core/Src/Calc_Task.cpp
+    Core/Src/data.cpp
     )
 
 # Add STM32CubeMX generated sources

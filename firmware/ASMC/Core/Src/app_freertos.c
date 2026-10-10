@@ -209,11 +209,8 @@ void StartDefaultTask(void *argument)
 void Start_CAN_Task(void *argument)
 {
   /* USER CODE BEGIN Start_CAN_Task */
-  /* Infinite loop */
-  for(;;)
-  {
-    osDelay(1);
-  }
+  extern void CAN_Task_run(void*);
+  CAN_Task_run(argument);
   /* USER CODE END Start_CAN_Task */
 }
 
@@ -227,11 +224,8 @@ void Start_CAN_Task(void *argument)
 void Start_PDU_Task(void *argument)
 {
   /* USER CODE BEGIN Start_PDU_Task */
-  /* Infinite loop */
-  for(;;)
-  {
-    osDelay(1);
-  }
+  extern void PDU_Task_run(void*);
+  PDU_Task_run(argument);
   /* USER CODE END Start_PDU_Task */
 }
 
@@ -245,11 +239,8 @@ void Start_PDU_Task(void *argument)
 void Start_IO_Task(void *argument)
 {
   /* USER CODE BEGIN Start_IO_Task */
-  /* Infinite loop */
-  for(;;)
-  {
-    osDelay(1);
-  }
+  extern void IO_Task_run(void*);
+  IO_Task_run(argument);
   /* USER CODE END Start_IO_Task */
 }
 
@@ -263,11 +254,8 @@ void Start_IO_Task(void *argument)
 void Start_Calc_Task(void *argument)
 {
   /* USER CODE BEGIN Start_Calc_Task */
-  /* Infinite loop */
-  for(;;)
-  {
-    osDelay(1);
-  }
+  extern void Calc_Task_run(void*);
+  Calc_Task_run(argument);
   /* USER CODE END Start_Calc_Task */
 }
 
