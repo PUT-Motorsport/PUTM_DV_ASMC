@@ -1,0 +1,84 @@
+# ---------- Wyniki budowania ----------
+build/
+Build/
+out/
+Debug/
+Release/
+cmake-build-*/
+ 
+# ---------- Artefakty kompilacji (gdyby wylądowały poza build/) ----------
+*.o
+*.obj
+*.d
+*.su
+*.cyclo
+*.a
+*.elf
+*.bin
+*.hex
+*.map
+*.list
+*.lst
+*.srec
+*.axf
+ 
+# ---------- CMake (pliki generowane) ----------
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+CMakeUserPresets.json
+compile_commands.json
+Testing/
+_deps/
+ 
+# ---------- VS Code ----------
+# Ignoruj wszystko w .vscode poza wspólną konfiguracją projektu
+.vscode/*
+!.vscode/launch.json
+!.vscode/tasks.json
+!.vscode/settings.json
+!.vscode/extensions.json
+*.code-workspace
+.history/
+ 
+# ---------- clangd / IntelliSense ----------
+.cache/
+.clangd/
+*.ipch
+.browse.VC.db*
+ 
+# ---------- STM32CubeMX / STM32CubeIDE ----------
+# .mxproject jest odtwarzany przez CubeMX przy każdym "Generate Code"
+.mxproject
+# Pliki CubeIDE (gdyby ktoś otworzył projekt w CubeIDE)
+.project
+.cproject
+.settings/
+*.launch
+# Kopie zapasowe CubeMX
+*.ioc.bak
+*.ioc~
+Backup/
+ 
+# ---------- Debugowanie ----------
+*.jdebug
+*.jdebug.user
+JLinkLog.txt
+JLinkSettings.ini
+*.svd.cache
+ 
+# ---------- Pliki tymczasowe edytorów i systemów ----------
+*~
+*.swp
+*.swo
+*.tmp
+*.bak
+*.orig
+.DS_Store
+Thumbs.db
+desktop.ini
+ 
+# ---------- Lokalne / prywatne ----------
+.env
+*.local
+ 
