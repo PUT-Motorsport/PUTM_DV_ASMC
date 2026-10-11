@@ -38,12 +38,12 @@ enable_language(C CXX ASM)
 
 # Create an executable object type
 add_executable(${CMAKE_PROJECT_NAME}
-    Core/Inc/data.hpp
     Core/Src/PDU_Task.cpp
     Core/Src/CAN_Task.cpp
     Core/Src/IO_Task.cpp
     Core/Src/Calc_Task.cpp
     Core/Src/data.cpp
+    Components/BTS72220/BTS72220.cpp
     )
 
 # Add STM32CubeMX generated sources
@@ -61,7 +61,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
 
 # Add include paths
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
-    # Add user defined include paths
+    Components/BTS72220
 )
 
 # Add project symbols (macros)
