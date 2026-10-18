@@ -1,7 +1,7 @@
 #include "PDU_Task.hpp"
 
 #include "BTS72220.hpp"
-#include "data.hpp" // w projekcie: "data.hpp" (po wklejeniu sekcji PDU)
+#include "data.hpp" 
 
 #include <array>
 
@@ -78,8 +78,10 @@ public:
   }
 
   void report_hw_fault() {
-    if (state_ == PduChState::ON)
+    if (state_ == PduChState::ON) {
       pending_fault_ = true;
+      hw_error_ = true;
+    }
   }
 
   void report_hw_warning(uint32_t now) {
@@ -134,6 +136,8 @@ public:
   bool take_latch_clear() {
     bool f = latch_clear_;
     latch_clear_ = false;
+    if (f)
+      hw_error_ = false;
     return f;
   }
 
@@ -143,6 +147,7 @@ public:
     d.current_mA = current_mA_;
     d.retries = retries_;
     d.hw_warning = warning_seen_ && (now - t_warning_) < PDU_WARNING_HOLD_MS;
+    d.hw_error = hw_error_;
     return d;
   }
 
@@ -179,6 +184,7 @@ private:
   bool pending_fault_{false};
   bool latch_clear_{false};
   bool warning_seen_{false};
+  bool hw_error_{false};
   uint8_t retries_{0};
   uint8_t oc_count_{0};
   uint16_t current_mA_{0};
@@ -199,11 +205,14 @@ struct IcCtx {
   BTS::Config cfg;
 
   uint16_t offset_mV{0};
+  uint16_t selftest_u_mV{0};
   uint8_t sense_ch{0};
   bool sense_valid{false};
   bool initialized{false};
   bool selftest_ok{false};
+  bool lhi_cmd{false};
   uint8_t spi_fail{0};
+  IcInitStage init_stage{IcInitStage::NOT_STARTED};
 };
 
 IcCtx g_ic[PDU_IC_COUNT] = {
@@ -268,8 +277,10 @@ void short_delay_ms(uint32_t ms) { vTaskDelay(pdMS_TO_TICKS(ms) + 1); }
 uint8_t ic_setup(IcCtx &ic) {
   HAL_GPIO_WritePin(ic.cs_port, ic.cs_pin, GPIO_PIN_SET);
   HAL_GPIO_WritePin(ic.lhi_port, ic.lhi_pin, GPIO_PIN_RESET);
+  ic.lhi_cmd = false;
 
   uint8_t prev_out = 0;
+  uint8_t spi_before = ic.spi_fail;
   track(ic, ic.dev.probe());
   if (ic.dev.read_outputs(prev_out) != BTS::Status::OK)
     prev_out = 0;
@@ -277,17 +288,25 @@ uint8_t ic_setup(IcCtx &ic) {
   BTS::Status s = ic.dev.init(ic.cfg);
   track(ic, s);
   ic.initialized = (s == BTS::Status::OK);
-  if (!ic.initialized)
+  if (!ic.initialized) {
+    ic.init_stage = (ic.spi_fail > spi_before) ? IcInitStage::NO_SPI_RESPONSE
+                                                : IcInitStage::CONFIG_FAILED;
     return prev_out;
+  }
 
   // Autotest toru pomiaru: stały prąd I_IS(VER) na pinie IS
   ic.selftest_ok = false;
+  ic.selftest_u_mV = 0;
   uint16_t mV = 0;
   if (ic.dev.sense_verify() == BTS::Status::OK) {
     short_delay_ms(2);
-    if (read_adc_mV(ic.adc, mV))
+    if (read_adc_mV(ic.adc, mV)) {
+      ic.selftest_u_mV = mV;
       ic.selftest_ok = (mV >= PDU_VERIFY_MIN_MV && mV <= PDU_VERIFY_MAX_MV);
+    }
   }
+
+  ic.init_stage = ic.selftest_ok ? IcInitStage::RUNNING : IcInitStage::SELFTEST_FAILED;
 
   // Offset: IS wyłączone, na R_SENSE powinno być 0 V
   ic.offset_mV = 0;
@@ -309,8 +328,22 @@ void publish(uint32_t now) {
     d.total_current_mA += d.ch[i].current_mA;
   }
   for (uint8_t i = 0; i < PDU_IC_COUNT; i++) {
-    d.ic_ok[i] = g_ic[i].initialized && g_ic[i].selftest_ok &&
-                 g_ic[i].spi_fail < PDU_SPI_FAIL_LIMIT;
+    IcCtx &ic = g_ic[i];
+    IcDiagData &diag = d.ic[i];
+
+    diag.init_stage = (ic.spi_fail >= PDU_SPI_FAIL_LIMIT) ? IcInitStage::COMM_LOST
+                                                           : ic.init_stage;
+    diag.spi_err_cnt = ic.spi_fail;
+    diag.selftest_u_mV = ic.selftest_u_mV;
+    diag.lhi_cmd = ic.lhi_cmd;
+
+    BTS::StdDiag std_d = ic.dev.last_stddiag();
+    diag.vsmon = std_d.vsmon();
+    diag.sbm = std_d.sbm();
+    diag.slp = std_d.slp();
+    diag.lhi = std_d.lhi();
+    diag.csv = std_d.csv();
+    diag.ter = std_d.ter();
   }
   d.tick_ms = now;
   pdu_data_write(d);

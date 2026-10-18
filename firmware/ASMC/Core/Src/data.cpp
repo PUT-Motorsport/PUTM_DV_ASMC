@@ -9,6 +9,7 @@ extern "C" {
 namespace {
 
 PduData g_pdu_data{};
+SdcData g_sdc_data{};
 
 PduRequest make_default_request() {
   PduRequest r{};
@@ -63,5 +64,17 @@ void pdu_request_take(PduRequest &dst) {
   dst = g_pdu_request;
   for (bool &flag : g_pdu_request.reset_latch)
     flag = false;
+  taskEXIT_CRITICAL();
+}
+
+void sdc_data_write(const SdcData &src) {
+  taskENTER_CRITICAL();
+  g_sdc_data = src;
+  taskEXIT_CRITICAL();
+}
+
+void sdc_data_read(SdcData &dst) {
+  taskENTER_CRITICAL();
+  dst = g_sdc_data;
   taskEXIT_CRITICAL();
 }
