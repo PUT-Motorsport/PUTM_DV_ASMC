@@ -18,6 +18,55 @@ putm_ev_can::CanDriver g_can;
 uint8_t g_alive = 0;
 uint8_t g_reset_cause = 0;
 
+// ---------------------------------------------------------------------------
+// Callbacki RX (wykonywane w kontekście przerwania — tylko krótkie operacje)
+// ---------------------------------------------------------------------------
+
+void on_ch_cmd(const PUTM_CAN_M_asmc_ch_cmd_t &msg) {
+    pdu_request_set_from_isr(PduCh::ODRIVE1, msg.on_odrive1 != 0u);
+    pdu_request_set_from_isr(PduCh::ODRIVE2, msg.on_odrive2 != 0u);
+    pdu_request_set_from_isr(PduCh::ODRIVE3, msg.on_odrive3 != 0u);
+    pdu_request_set_from_isr(PduCh::ODRIVE4, msg.on_odrive4 != 0u);
+    pdu_request_set_from_isr(PduCh::LIDAR,   msg.on_lidar   != 0u);
+    pdu_request_set_from_isr(PduCh::ASSI,    msg.on_assi    != 0u);
+    pdu_request_set_from_isr(PduCh::EBS,     msg.on_ebs     != 0u);
+    pdu_request_set_from_isr(PduCh::RES,     msg.on_res     != 0u);
+
+    if (msg.reset_latch_odrive1) pdu_request_reset_latch_from_isr(PduCh::ODRIVE1);
+    if (msg.reset_latch_odrive2) pdu_request_reset_latch_from_isr(PduCh::ODRIVE2);
+    if (msg.reset_latch_odrive3) pdu_request_reset_latch_from_isr(PduCh::ODRIVE3);
+    if (msg.reset_latch_odrive4) pdu_request_reset_latch_from_isr(PduCh::ODRIVE4);
+    if (msg.reset_latch_lidar)   pdu_request_reset_latch_from_isr(PduCh::LIDAR);
+    if (msg.reset_latch_assi)    pdu_request_reset_latch_from_isr(PduCh::ASSI);
+    if (msg.reset_latch_ebs)     pdu_request_reset_latch_from_isr(PduCh::EBS);
+    if (msg.reset_latch_res)     pdu_request_reset_latch_from_isr(PduCh::RES);
+}
+
+void on_dv_cmd(const PUTM_CAN_M_asmc_dv_cmd_t &msg) {
+    DvCmd cmd{};
+    cmd.dv_mode    = msg.dv_mode    != 0u;
+    cmd.assi_sig1  = msg.assi_sig1  != 0u;
+    cmd.buzzer     = msg.buzzer     != 0u;
+    cmd.res_bypass = msg.res_bypass != 0u;
+    cmd.tick_ms    = static_cast<uint32_t>(xTaskGetTickCount()) * portTICK_PERIOD_MS;
+    dv_cmd_write_from_isr(cmd);
+}
+
+void on_ch_limit_cfg(const PUTM_CAN_M_asmc_ch_limit_cfg_t &msg) {
+    // Skala w DBC: 0.05 A/LSB → konwersja do mA: raw * 50
+    PduLimitCfg cfg{};
+    cfg.limit_mA[static_cast<uint8_t>(PduCh::ODRIVE1)] = static_cast<uint16_t>(msg.limit_odrive1) * 50u;
+    cfg.limit_mA[static_cast<uint8_t>(PduCh::ODRIVE2)] = static_cast<uint16_t>(msg.limit_odrive2) * 50u;
+    cfg.limit_mA[static_cast<uint8_t>(PduCh::ODRIVE3)] = static_cast<uint16_t>(msg.limit_odrive3) * 50u;
+    cfg.limit_mA[static_cast<uint8_t>(PduCh::ODRIVE4)] = static_cast<uint16_t>(msg.limit_odrive4) * 50u;
+    cfg.limit_mA[static_cast<uint8_t>(PduCh::LIDAR)]   = static_cast<uint16_t>(msg.limit_lidar)   * 50u;
+    cfg.limit_mA[static_cast<uint8_t>(PduCh::ASSI)]    = static_cast<uint16_t>(msg.limit_assi)    * 50u;
+    cfg.limit_mA[static_cast<uint8_t>(PduCh::EBS)]     = static_cast<uint16_t>(msg.limit_ebs)     * 50u;
+    cfg.limit_mA[static_cast<uint8_t>(PduCh::RES)]     = static_cast<uint16_t>(msg.limit_res)     * 50u;
+    cfg.valid = true;
+    pdu_limit_cfg_write_from_isr(cfg);
+}
+
 // PDU_Task biegnie co 10 ms, IO_Task co 10 ms — dane starsze niż 3 cykle = nieświeże
 constexpr uint32_t PDU_STALE_MS = 30u;
 constexpr uint32_t SDC_STALE_MS = 30u;
@@ -220,6 +269,19 @@ void send_info() {
 void CAN_Task_init() {
     g_reset_cause = read_reset_cause();
     g_can.Init(&CAN_FDCAN_HANDLE);
+
+    g_can.RegisterCallback<PUTM_CAN_M_asmc_ch_cmd_t>(
+        PUTM_CAN_M_ASMC_CH_CMD_FRAME_ID,
+        [](const PUTM_CAN_M_asmc_ch_cmd_t &msg) { on_ch_cmd(msg); });
+
+    g_can.RegisterCallback<PUTM_CAN_M_asmc_ch_limit_cfg_t>(
+        PUTM_CAN_M_ASMC_CH_LIMIT_CFG_FRAME_ID,
+        [](const PUTM_CAN_M_asmc_ch_limit_cfg_t &msg) { on_ch_limit_cfg(msg); });
+
+    g_can.RegisterCallback<PUTM_CAN_M_asmc_dv_cmd_t>(
+        PUTM_CAN_M_ASMC_DV_CMD_FRAME_ID,
+        [](const PUTM_CAN_M_asmc_dv_cmd_t &msg) { on_dv_cmd(msg); });
+
     send_info(); // od razu przy starcie, potem co 1000 ms
 }
 

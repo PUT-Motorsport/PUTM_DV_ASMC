@@ -51,6 +51,7 @@ constexpr std::array<ChannelCfg, PDU_CH_COUNT> CHANNEL_CFG{{
 class PduChannel {
 public:
   void configure(const ChannelCfg &cfg) { cfg_ = cfg; }
+  void set_limit_mA(uint16_t mA) { cfg_.limit_mA = mA; }
   void set_request(bool on) { request_ = on; }
 
   void force_on() { state_ = PduChState::ON; }
@@ -378,6 +379,13 @@ void PDU_Task_init() {
 void PDU_Task_step(uint32_t now) {
   PduRequest req{};
   pdu_request_take(req);
+
+  PduLimitCfg lcfg{};
+  pdu_limit_cfg_take(lcfg);
+  if (lcfg.valid) {
+    for (uint8_t i = 0; i < PDU_CH_COUNT; i++)
+      g_ch[i].set_limit_mA(lcfg.limit_mA[i]);
+  }
 
   bool diag_due = (now - g_last_diag_ms) >= PDU_DIAG_PERIOD_MS;
   if (diag_due)
