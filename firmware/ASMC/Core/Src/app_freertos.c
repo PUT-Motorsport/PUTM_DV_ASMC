@@ -58,7 +58,7 @@ const osThreadAttr_t defaultTask_attributes = {
 };
 /* Definitions for CAN_Task */
 osThreadId_t CAN_TaskHandle;
-uint32_t CAN_TaskBuffer[ 128 ];
+uint32_t CAN_TaskBuffer[ 512 ];
 osStaticThreadDef_t CAN_TaskControlBlock;
 const osThreadAttr_t CAN_Task_attributes = {
   .name = "CAN_Task",
