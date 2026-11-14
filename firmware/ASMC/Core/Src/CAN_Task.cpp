@@ -8,6 +8,8 @@ using namespace putm_ev_can;
 
 static CanDriver can;
 
+volatile CanDebug g_can_debug = {};
+
 extern "C" void CAN_Task_run(void* argument) {
     CAN_Task_init();
     for(;;) {
@@ -40,8 +42,35 @@ void CAN_Task_init() {
     );
 }
 
-static uint32_t s_loop_count   = 0;
-static uint8_t  s_alive        = 0;
+static uint32_t s_loop_count = 0;
+static uint8_t  s_alive      = 0;
+
+static void check_fdcan_health() {
+    FDCAN_ProtocolStatusTypeDef psr;
+    HAL_FDCAN_GetProtocolStatus(&hfdcan1, &psr);
+
+    auto diag = can.GetDiagnostics();
+    g_can_debug.tx_errors     = diag.tx_errors;
+    g_can_debug.tx_count      = diag.tx_count;
+    // ECR: TEC w bitach [7:0], REC w bitach [14:8]
+    g_can_debug.tec           = hfdcan1.Instance->ECR & 0xFF;
+    g_can_debug.rec           = (hfdcan1.Instance->ECR >> 8) & 0x7F;
+    g_can_debug.bus_off       = psr.BusOff;
+    g_can_debug.error_passive = psr.ErrorPassive;
+
+    if (psr.BusOff) {
+        g_can_debug.bus_off_recoveries++;
+        // Restart FDCAN po Bus-Off
+        HAL_FDCAN_Stop(&hfdcan1);
+        osDelay(5);
+        HAL_FDCAN_Start(&hfdcan1);
+        HAL_FDCAN_ActivateNotification(&hfdcan1, FDCAN_IT_RX_FIFO0_NEW_MESSAGE, 0);
+    }
+
+    if (psr.ErrorPassive) {
+        g_can_debug.error_passive_events++;
+    }
+}
 
 void CAN_Task_loop() {
     s_loop_count++;
@@ -62,5 +91,7 @@ void CAN_Task_loop() {
         info.fw_patch    = 0;
         info.reset_cause = (RCC->CSR >> 24) & 0xFF;
         can.Send(PUTM_CAN_M_ASMC_INFO_FRAME_ID, info);
+
+        check_fdcan_health();
     }
 }
