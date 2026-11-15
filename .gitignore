@@ -61,6 +61,10 @@ fp-info-cache
 *.zip
 *.html
 
+# Logi CAN i sesji
+/logCAN/
+SESSION_LOG.txt
+
 # Folders 
 */bom/*
 */fp-info-cache/*
