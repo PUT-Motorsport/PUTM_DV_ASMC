@@ -142,7 +142,7 @@ enum class SdcOpenPoint : uint8_t {
 struct SdcData {
     bool as_sense{false};
     bool res_sense{false};
-    bool res_bypass_cmd{false};
+    bool as_relay_cmd{false};
     bool sdc_closed{false};
     SdcOpenPoint first_open_point{SdcOpenPoint::NONE};
     uint8_t  open_event_cnt{0};
@@ -166,7 +166,7 @@ struct DvCmd {
     bool dv_mode{false};
     bool assi_sig1{false};
     bool buzzer{false};
-    bool res_bypass{false};
+    bool as_relay{true};  // domyślnie ON = przekaźnik AS zamknięty (stan bezpieczny)
     uint32_t tick_ms{0};
 };
 

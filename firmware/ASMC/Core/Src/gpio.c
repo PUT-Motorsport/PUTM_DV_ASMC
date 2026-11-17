@@ -56,7 +56,7 @@ void MX_GPIO_Init(void)
                           |LHI0_Pin|DEBUG_LED_3_Pin|DEBUG_LED_2_Pin|DEBUG_LED_1_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOA, RES_BYPASS_Pin|SPI1_CSN1_Pin|SPI1_CSN2_Pin|DEBUG_LED_4_Pin, GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(GPIOA, AS_RELAY_Pin|SPI1_CSN1_Pin|SPI1_CSN2_Pin|DEBUG_LED_4_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(GPIOB, GPIO_PIN_1, GPIO_PIN_RESET);
@@ -76,8 +76,8 @@ void MX_GPIO_Init(void)
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
 
-  /*Configure GPIO pins : RES_BYPASS_Pin SPI1_CSN1_Pin SPI1_CSN2_Pin DEBUG_LED_4_Pin */
-  GPIO_InitStruct.Pin = RES_BYPASS_Pin|SPI1_CSN1_Pin|SPI1_CSN2_Pin|DEBUG_LED_4_Pin;
+  /*Configure GPIO pins : AS_RELAY_Pin SPI1_CSN1_Pin SPI1_CSN2_Pin DEBUG_LED_4_Pin */
+  GPIO_InitStruct.Pin = AS_RELAY_Pin|SPI1_CSN1_Pin|SPI1_CSN2_Pin|DEBUG_LED_4_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;

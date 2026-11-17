@@ -69,8 +69,8 @@ void Error_Handler(void);
 #define AS_SENSE_GPIO_Port GPIOA
 #define RES_SENSE_Pin GPIO_PIN_3
 #define RES_SENSE_GPIO_Port GPIOA
-#define RES_BYPASS_Pin GPIO_PIN_4
-#define RES_BYPASS_GPIO_Port GPIOA
+#define AS_RELAY_Pin GPIO_PIN_4
+#define AS_RELAY_GPIO_Port GPIOA
 #define BUZZER_Pin GPIO_PIN_14
 #define BUZZER_GPIO_Port GPIOB
 #define ASSI_SIG1_Pin GPIO_PIN_15

@@ -13,24 +13,25 @@ struct {
     bool as_sense{false};
     bool res_sense{false};
     bool closed{false};
-    bool res_bypass{false};
+    bool as_relay{false};
     SdcOpenPoint first_open{SdcOpenPoint::NONE};
     uint8_t  open_cnt{0};
     uint32_t last_change_ms{0};
 } g_sdc;
 
 inline bool read_as_sense() {
-    return HAL_GPIO_ReadPin(AS_SENSE_GPIO_Port, AS_SENSE_Pin) == GPIO_PIN_SET;
+    // Optocoupler (FODM217B) with pull-up: LOW = SDC closed, HIGH = SDC open
+    return HAL_GPIO_ReadPin(AS_SENSE_GPIO_Port, AS_SENSE_Pin) == GPIO_PIN_RESET;
 }
 
 inline bool read_res_sense() {
-    return HAL_GPIO_ReadPin(RES_SENSE_GPIO_Port, RES_SENSE_Pin) == GPIO_PIN_SET;
+    return HAL_GPIO_ReadPin(RES_SENSE_GPIO_Port, RES_SENSE_Pin) == GPIO_PIN_RESET;
 }
 
-void set_res_bypass(bool on) {
-    HAL_GPIO_WritePin(RES_BYPASS_GPIO_Port, RES_BYPASS_Pin,
+void set_as_relay(bool on) {
+    HAL_GPIO_WritePin(AS_RELAY_GPIO_Port, AS_RELAY_Pin,
                       on ? GPIO_PIN_SET : GPIO_PIN_RESET);
-    g_sdc.res_bypass = on;
+    g_sdc.as_relay = on;
 }
 
 void set_assi(bool sig1) {
@@ -82,7 +83,7 @@ void sdc_update(uint32_t now_ms) {
 } // namespace
 
 void IO_Task_init() {
-    set_res_bypass(true);
+    set_as_relay(true);
     set_assi(false);
     set_buzzer(false);
     force_dv_channels(false);
@@ -95,19 +96,10 @@ void IO_Task_loop() {
     DvCmd cmd{};
     dv_cmd_read(cmd);
 
-    bool dv_active = cmd.dv_mode &&
-                     ((now_ms - cmd.tick_ms) < IO_DV_CMD_TIMEOUT_MS);
-
-    if (dv_active) {
-        set_res_bypass(cmd.res_bypass);
-        set_assi(cmd.assi_sig1);
-        set_buzzer(cmd.buzzer);
-    } else {
-        force_dv_channels(false);
-        set_res_bypass(true);
-        set_assi(false);
-        set_buzzer(false);
-    }
+    // TEST: bez warunków dv_mode/timeout — kanały pod pełną kontrolą ASMC_ChCmd
+    set_buzzer(cmd.buzzer);
+    set_as_relay(cmd.as_relay);
+    set_assi(cmd.assi_sig1);
 
     sdc_update(now_ms);
 
@@ -119,7 +111,7 @@ void IO_Task_loop() {
     SdcData sdc{};
     sdc.as_sense             = g_sdc.as_sense;
     sdc.res_sense            = g_sdc.res_sense;
-    sdc.res_bypass_cmd       = g_sdc.res_bypass;
+    sdc.as_relay_cmd       = g_sdc.as_relay;
     sdc.sdc_closed           = g_sdc.closed;
     sdc.first_open_point     = g_sdc.first_open;
     sdc.open_event_cnt       = g_sdc.open_cnt;

@@ -31,12 +31,14 @@ static void update_leds(const PduData &pdu) {
     for (uint8_t i = 0; i < PDU_CH_COUNT; i++)
         any_on |= (pdu.ch[i].state == PduChState::ON);
 
+    // LEDs are active-LOW (anode → +3V3, cathode → GPIO via R)
+    // GPIO_PIN_RESET = LED ON, GPIO_PIN_SET = LED OFF
     HAL_GPIO_WritePin(DEBUG_LED_1_GPIO_Port, DEBUG_LED_1_Pin,
-                      ic0_ok ? GPIO_PIN_SET : GPIO_PIN_RESET);
+                      ic0_ok ? GPIO_PIN_RESET : GPIO_PIN_SET);
     HAL_GPIO_WritePin(DEBUG_LED_2_GPIO_Port, DEBUG_LED_2_Pin,
-                      ic1_ok ? GPIO_PIN_SET : GPIO_PIN_RESET);
+                      ic1_ok ? GPIO_PIN_RESET : GPIO_PIN_SET);
     HAL_GPIO_WritePin(DEBUG_LED_3_GPIO_Port, DEBUG_LED_3_Pin,
-                      any_on ? GPIO_PIN_SET : GPIO_PIN_RESET);
+                      any_on ? GPIO_PIN_RESET : GPIO_PIN_SET);
     HAL_GPIO_TogglePin(DEBUG_LED_4_GPIO_Port, DEBUG_LED_4_Pin);
 }
 
@@ -48,7 +50,7 @@ static void on_dv_cmd(const PUTM_CAN_M_asmc_dv_cmd_t &msg) {
     cmd.dv_mode    = msg.dv_mode;
     cmd.assi_sig1  = msg.assi_sig1;
     cmd.buzzer     = msg.buzzer;
-    cmd.res_bypass = msg.res_bypass;
+    cmd.as_relay = msg.as_relay;
     cmd.tick_ms    = static_cast<uint32_t>(xTaskGetTickCountFromISR()) * portTICK_PERIOD_MS;
     dv_cmd_write_from_isr(cmd);
 }
@@ -100,6 +102,12 @@ void CAN_Task_init() {
         PUTM_CAN_M_ASMC_DV_CMD_FRAME_ID, on_dv_cmd);
     can.RegisterCallback<PUTM_CAN_M_asmc_ch_cmd_t>(
         PUTM_CAN_M_ASMC_CH_CMD_FRAME_ID, on_ch_cmd);
+
+    // Ustaw LEDy w stan OFF na starcie (active-LOW: GPIO_PIN_SET = wyłączone)
+    HAL_GPIO_WritePin(DEBUG_LED_1_GPIO_Port, DEBUG_LED_1_Pin, GPIO_PIN_SET);
+    HAL_GPIO_WritePin(DEBUG_LED_2_GPIO_Port, DEBUG_LED_2_Pin, GPIO_PIN_SET);
+    HAL_GPIO_WritePin(DEBUG_LED_3_GPIO_Port, DEBUG_LED_3_Pin, GPIO_PIN_SET);
+    HAL_GPIO_WritePin(DEBUG_LED_4_GPIO_Port, DEBUG_LED_4_Pin, GPIO_PIN_SET);
 }
 
 static uint32_t s_loop_count = 0;
@@ -144,7 +152,7 @@ void CAN_Task_loop() {
         PUTM_CAN_M_asmc_sdc_t sdc_frame{};
         sdc_frame.as_sense          = sdc.as_sense ? 1u : 0u;
         sdc_frame.res_sense         = sdc.res_sense ? 1u : 0u;
-        sdc_frame.res_bypass_cmd    = sdc.res_bypass_cmd ? 1u : 0u;
+        sdc_frame.as_relay_cmd    = sdc.as_relay_cmd ? 1u : 0u;
         sdc_frame.sdc_closed        = sdc.sdc_closed ? 1u : 0u;
         sdc_frame.first_open_point  = static_cast<uint8_t>(sdc.first_open_point);
         sdc_frame.open_event_cnt    = sdc.open_event_cnt;
@@ -180,6 +188,8 @@ void CAN_Task_loop() {
     if (s_loop_count % 10 == 0) {
         uint32_t now_ms = static_cast<uint32_t>(xTaskGetTickCount()) * portTICK_PERIOD_MS;
 
+        check_fdcan_health();
+
         bool ic0_ok = (pdu.ic[0].init_stage == IcInitStage::RUNNING);
         bool ic1_ok = (pdu.ic[1].init_stage == IcInitStage::RUNNING);
         bool any_comm_lost = (pdu.ic[0].init_stage == IcInitStage::COMM_LOST)
@@ -214,6 +224,11 @@ void CAN_Task_loop() {
         can.Send(PUTM_CAN_M_ASMC_BOARD_STATUS_FRAME_ID, status);
 
         // ASMC_ChStatus — stan kanałów
+        auto is_on = [&](uint8_t i) -> uint8_t {
+            return (pdu.ch[i].state == PduChState::ON) ? 1u : 0u;
+        };
+        auto sat7 = [](uint8_t r) -> uint8_t { return r > 7u ? 7u : r; };
+
         PUTM_CAN_M_asmc_ch_status_t ch_status{};
         ch_status.state_odrive1 = static_cast<uint8_t>(pdu.ch[0].state);
         ch_status.state_odrive2 = static_cast<uint8_t>(pdu.ch[1].state);
@@ -239,6 +254,22 @@ void CAN_Task_loop() {
         ch_status.hw_err_assi     = pdu.ch[5].hw_error;
         ch_status.hw_err_ebs      = pdu.ch[6].hw_error;
         ch_status.hw_err_res      = pdu.ch[7].hw_error;
+        ch_status.out_odrive1 = is_on(0);
+        ch_status.out_odrive2 = is_on(1);
+        ch_status.out_odrive3 = is_on(2);
+        ch_status.out_odrive4 = is_on(3);
+        ch_status.out_lidar   = is_on(4);
+        ch_status.out_assi    = is_on(5);
+        ch_status.out_ebs     = is_on(6);
+        ch_status.out_res     = is_on(7);
+        ch_status.retries_odrive1 = sat7(pdu.ch[0].retries);
+        ch_status.retries_odrive2 = sat7(pdu.ch[1].retries);
+        ch_status.retries_odrive3 = sat7(pdu.ch[2].retries);
+        ch_status.retries_odrive4 = sat7(pdu.ch[3].retries);
+        ch_status.retries_lidar   = sat7(pdu.ch[4].retries);
+        ch_status.retries_assi    = sat7(pdu.ch[5].retries);
+        ch_status.retries_ebs     = sat7(pdu.ch[6].retries);
+        ch_status.retries_res     = sat7(pdu.ch[7].retries);
         can.Send(PUTM_CAN_M_ASMC_CH_STATUS_FRAME_ID, ch_status);
 
         update_leds(pdu);
@@ -253,36 +284,21 @@ void CAN_Task_loop() {
         info.reset_cause = (RCC->CSR >> 24) & 0xFF;
         can.Send(PUTM_CAN_M_ASMC_INFO_FRAME_ID, info);
 
-        // ASMC_CommTest (ID=0x65) — wyniki jednorazowego testu SPI
-        // Byte 0 (IC0) / Byte 1 (IC1):
-        //   bit 0 — probe_ok       (READ_STDDIAG prawidłowy)
-        //   bit 1 — init_ok        (zapis DCR/KRC/OCR/RCD bez błędu HAL)
-        //   bit 2 — out_readback_ok (OUT write→read pasuje; MISO OK)
-        //   bit 3 — selftest_ok    (IS voltage 430–780 mV)
-        // Bytes 2-3: ic0_selftest_mV (uint16 LE)
-        // Bytes 4-5: ic1_selftest_mV (uint16 LE)
-        // Bytes 6-7: reserved (0)
         BtsCommTestResult test{};
         bts_comm_test_read(test);
         if (test.done) {
-            struct CommTestFrame {
-                uint8_t  ic[2];
-                uint16_t selftest_mV[2];
-                uint8_t  reserved[2];
-            } frame{};
-
-            for (uint8_t i = 0; i < PDU_IC_COUNT; i++) {
-                const auto &r = test.ic[i];
-                frame.ic[i] = static_cast<uint8_t>(
-                    (r.probe_ok        ? 0x01u : 0u) |
-                    (r.init_ok         ? 0x02u : 0u) |
-                    (r.out_readback_ok ? 0x04u : 0u) |
-                    (r.selftest_ok     ? 0x08u : 0u));
-                frame.selftest_mV[i] = r.selftest_mV;
-            }
-            can.Send(0x65u, frame);
+            PUTM_CAN_M_asmc_comm_test_t ct{};
+            ct.ic0_probe_ok        = test.ic[0].probe_ok        ? 1u : 0u;
+            ct.ic0_init_ok         = test.ic[0].init_ok         ? 1u : 0u;
+            ct.ic0_out_readback_ok = test.ic[0].out_readback_ok ? 1u : 0u;
+            ct.ic0_selftest_ok     = test.ic[0].selftest_ok     ? 1u : 0u;
+            ct.ic1_probe_ok        = test.ic[1].probe_ok        ? 1u : 0u;
+            ct.ic1_init_ok         = test.ic[1].init_ok         ? 1u : 0u;
+            ct.ic1_out_readback_ok = test.ic[1].out_readback_ok ? 1u : 0u;
+            ct.ic1_selftest_ok     = test.ic[1].selftest_ok     ? 1u : 0u;
+            ct.ic0_selftest_mv     = test.ic[0].selftest_mV;
+            ct.ic1_selftest_mv     = test.ic[1].selftest_mV;
+            can.Send(PUTM_CAN_M_ASMC_COMM_TEST_FRAME_ID, ct);
         }
-
-        check_fdcan_health();
     }
 }
