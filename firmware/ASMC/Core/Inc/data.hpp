@@ -86,6 +86,7 @@ struct IcDiagData {
     bool csv{false};   ///< STDDIAG: błąd sumy kontrolnej ramki SPI
     bool ter{false};   ///< STDDIAG: błąd transmisji lub reset VDD
     bool lhi_cmd{false}; ///< Aktualny stan pinu LHI sterowanego przez STM32
+    uint8_t hw_out_mask{0}; ///< Rejestr OUT odczytany z układu (bit n = kanał n); 0 gdy SPI fail
 };
 
 /** @brief Zestaw danych PDU publikowany przez PDU_Task i odczytywany przez CAN_Task. */

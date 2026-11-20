@@ -224,8 +224,11 @@ void CAN_Task_loop() {
         can.Send(PUTM_CAN_M_ASMC_BOARD_STATUS_FRAME_ID, status);
 
         // ASMC_ChStatus — stan kanałów
-        auto is_on = [&](uint8_t i) -> uint8_t {
-            return (pdu.ch[i].state == PduChState::ON) ? 1u : 0u;
+        // out_* = rejestr OUT odczytany z układu BTS72220 (hardware readback),
+        //         nie zakłada się stanu — czytamy co układ faktycznie ma ustawione.
+        // IC0: kanały 0-3 (ODRIVE1-4), IC1: kanały 4-7 (LIDAR, ASSI, EBS, RES)
+        auto hw_out = [&](uint8_t ch) -> uint8_t {
+            return (pdu.ic[ch / 4u].hw_out_mask >> (ch % 4u)) & 1u;
         };
         auto sat7 = [](uint8_t r) -> uint8_t { return r > 7u ? 7u : r; };
 
@@ -254,14 +257,14 @@ void CAN_Task_loop() {
         ch_status.hw_err_assi     = pdu.ch[5].hw_error;
         ch_status.hw_err_ebs      = pdu.ch[6].hw_error;
         ch_status.hw_err_res      = pdu.ch[7].hw_error;
-        ch_status.out_odrive1 = is_on(0);
-        ch_status.out_odrive2 = is_on(1);
-        ch_status.out_odrive3 = is_on(2);
-        ch_status.out_odrive4 = is_on(3);
-        ch_status.out_lidar   = is_on(4);
-        ch_status.out_assi    = is_on(5);
-        ch_status.out_ebs     = is_on(6);
-        ch_status.out_res     = is_on(7);
+        ch_status.out_odrive1 = hw_out(0);
+        ch_status.out_odrive2 = hw_out(1);
+        ch_status.out_odrive3 = hw_out(2);
+        ch_status.out_odrive4 = hw_out(3);
+        ch_status.out_lidar   = hw_out(4);
+        ch_status.out_assi    = hw_out(5);
+        ch_status.out_ebs     = hw_out(6);
+        ch_status.out_res     = hw_out(7);
         ch_status.retries_odrive1 = sat7(pdu.ch[0].retries);
         ch_status.retries_odrive2 = sat7(pdu.ch[1].retries);
         ch_status.retries_odrive3 = sat7(pdu.ch[2].retries);

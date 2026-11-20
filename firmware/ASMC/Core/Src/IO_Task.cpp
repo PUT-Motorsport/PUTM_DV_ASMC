@@ -86,7 +86,6 @@ void IO_Task_init() {
     set_as_relay(true);
     set_assi(false);
     set_buzzer(false);
-    force_dv_channels(false);
     g_sdc.last_change_ms = 0u;
 }
 

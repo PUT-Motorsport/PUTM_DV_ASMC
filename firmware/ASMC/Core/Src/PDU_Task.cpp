@@ -207,6 +207,7 @@ struct IcCtx {
   bool selftest_ok{false};
   bool lhi_cmd{false};
   uint8_t spi_fail{0};
+  uint8_t hw_out_mask{0};
   IcInitStage init_stage{IcInitStage::NOT_STARTED};
 };
 
@@ -334,6 +335,7 @@ void publish(uint32_t now) {
     diag.lhi = std_d.lhi();
     diag.csv = std_d.csv();
     diag.ter = std_d.ter();
+    diag.hw_out_mask = ic.hw_out_mask;
   }
   d.tick_ms = now;
   pdu_data_write(d);
@@ -470,6 +472,14 @@ void PDU_Task_step(uint32_t now) {
       track(ic, ic.dev.clear_latches());
 
     track(ic, ic.dev.set_outputs(mask));
+
+    {
+      uint8_t rb = 0;
+      if (ic.dev.read_outputs(rb) == BTS::Status::OK)
+        ic.hw_out_mask = rb;
+      else
+        ic.hw_out_mask = 0;
+    }
 
     uint8_t next = (ic.sense_ch + 1u) % CH_PER_IC;
     BTS::Status s = ic.dev.set_sense_channel(next);
