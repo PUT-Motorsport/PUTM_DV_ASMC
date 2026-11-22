@@ -95,10 +95,18 @@ void IO_Task_loop() {
     DvCmd cmd{};
     dv_cmd_read(cmd);
 
-    // TEST: bez warunków dv_mode/timeout — kanały pod pełną kontrolą ASMC_ChCmd
-    set_buzzer(cmd.buzzer);
-    set_as_relay(cmd.as_relay);
-    set_assi(cmd.assi_sig1);
+    bool dv_active = cmd.dv_mode && ((now_ms - cmd.tick_ms) < IO_DV_CMD_TIMEOUT_MS);
+
+    if (dv_active) {
+        set_buzzer(cmd.buzzer);
+        set_as_relay(cmd.as_relay);
+        set_assi(cmd.assi_sig1);
+    } else {
+        force_dv_channels(false);
+        set_as_relay(true);
+        set_buzzer(false);
+        set_assi(false);
+    }
 
     sdc_update(now_ms);
 

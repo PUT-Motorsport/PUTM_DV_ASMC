@@ -475,10 +475,9 @@ void PDU_Task_step(uint32_t now) {
 
     {
       uint8_t rb = 0;
-      if (ic.dev.read_outputs(rb) == BTS::Status::OK)
-        ic.hw_out_mask = rb;
-      else
-        ic.hw_out_mask = 0;
+      BTS::Status rbs = ic.dev.read_outputs(rb);
+      track(ic, rbs);
+      ic.hw_out_mask = (rbs == BTS::Status::OK) ? rb : 0;
     }
 
     uint8_t next = (ic.sense_ch + 1u) % CH_PER_IC;
