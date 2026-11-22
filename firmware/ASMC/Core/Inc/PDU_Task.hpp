@@ -122,27 +122,27 @@ extern "C" {
  */
 #define PDU_ODRIVE1_LIMIT_MA    6500u  ///< DO USTALENIA — OUT0 IC0, 7 A nom.
 #define PDU_ODRIVE1_MAX_RETRIES 5u
-#define PDU_ODRIVE1_DEFAULT_ON  true
+#define PDU_ODRIVE1_DEFAULT_ON  false
 
 #define PDU_ODRIVE2_LIMIT_MA    3800u  ///< DO USTALENIA — OUT1 IC0, 4 A nom.
 #define PDU_ODRIVE2_MAX_RETRIES 5u
-#define PDU_ODRIVE2_DEFAULT_ON  true
+#define PDU_ODRIVE2_DEFAULT_ON  false
 
 #define PDU_ODRIVE3_LIMIT_MA    3800u  ///< DO USTALENIA — OUT2 IC0, 4 A nom.
 #define PDU_ODRIVE3_MAX_RETRIES 5u
-#define PDU_ODRIVE3_DEFAULT_ON  true
+#define PDU_ODRIVE3_DEFAULT_ON  false
 
 #define PDU_ODRIVE4_LIMIT_MA    6500u  ///< DO USTALENIA — OUT3 IC0, 7 A nom.
 #define PDU_ODRIVE4_MAX_RETRIES 5u
-#define PDU_ODRIVE4_DEFAULT_ON  true
+#define PDU_ODRIVE4_DEFAULT_ON  false
 
 #define PDU_LIDAR_LIMIT_MA      3000u  ///< DO USTALENIA — OUT0 IC1
 #define PDU_LIDAR_MAX_RETRIES   5u
-#define PDU_LIDAR_DEFAULT_ON    true
+#define PDU_LIDAR_DEFAULT_ON    false
 
 #define PDU_ASSI_LIMIT_MA       2000u  ///< DO USTALENIA — OUT1 IC1
 #define PDU_ASSI_MAX_RETRIES    5u
-#define PDU_ASSI_DEFAULT_ON     true
+#define PDU_ASSI_DEFAULT_ON     false
 
 /**
  * @brief EBS — brak programowego progu (tylko ochrona sprzętowa).
@@ -151,12 +151,12 @@ extern "C" {
  */
 #define PDU_EBS_LIMIT_MA        0u
 #define PDU_EBS_MAX_RETRIES     10u
-#define PDU_EBS_DEFAULT_ON      true
+#define PDU_EBS_DEFAULT_ON      false
 
 /** @brief RES — brak programowego progu (tylko ochrona sprzętowa). */
 #define PDU_RES_LIMIT_MA        0u
 #define PDU_RES_MAX_RETRIES     10u
-#define PDU_RES_DEFAULT_ON      true
+#define PDU_RES_DEFAULT_ON      false
 /** @} */
 
 /** @brief Entry function FreeRTOS (generowana przez CubeMX jako „external"). */

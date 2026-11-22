@@ -97,7 +97,13 @@ void IO_Task_loop() {
 
     bool dv_active = cmd.dv_mode && ((now_ms - cmd.tick_ms) < IO_DV_CMD_TIMEOUT_MS);
 
+    static bool s_prev_dv_active = false;
+
     if (dv_active) {
+        if (!s_prev_dv_active) {
+            // Rising edge: wyzeruj wszystkie kanały — od teraz steruje wyłącznie ChCmd
+            force_dv_channels(false);
+        }
         set_buzzer(cmd.buzzer);
         set_as_relay(cmd.as_relay);
         set_assi(cmd.assi_sig1);
@@ -107,6 +113,8 @@ void IO_Task_loop() {
         set_buzzer(false);
         set_assi(false);
     }
+
+    s_prev_dv_active = dv_active;
 
     sdc_update(now_ms);
 
