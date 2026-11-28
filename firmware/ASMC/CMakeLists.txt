@@ -22,6 +22,9 @@ if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE "Debug")
 endif()
 
+# Sekwencja testowa paska ASSI (WS2815) w Calc_Task. Wyłącz na zawody!
+option(ASSI_TEST "Run ASSI WS2815 LED test sequence" ON)
+
 # Set the project name
 set(CMAKE_PROJECT_NAME ASMC)
 
@@ -44,7 +47,9 @@ add_executable(${CMAKE_PROJECT_NAME}
     Core/Src/IO_Task.cpp
     Core/Src/Calc_Task.cpp
     Core/Src/data.cpp
+    Core/Src/ASSI.cpp
     Components/BTS72220/BTS72220.cpp
+    Components/WS2815/WS2815.cpp
     )
 
 # Add STM32CubeMX generated sources
@@ -66,11 +71,13 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
 # Add include paths
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     Components/BTS72220
+    Components/WS2815
 )
 
 # Add project symbols (macros)
 target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined symbols
+    $<$<BOOL:${ASSI_TEST}>:ASSI_TEST>
 )
 
 # Add linked libraries

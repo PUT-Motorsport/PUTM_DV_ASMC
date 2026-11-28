@@ -110,6 +110,20 @@ void CAN_Task_init() {
     HAL_GPIO_WritePin(DEBUG_LED_4_GPIO_Port, DEBUG_LED_4_Pin, GPIO_PIN_SET);
 }
 
+// ---------------------------------------------------------------------------
+// Harmonogram TX
+//   FDCAN w STM32G4 ma tylko 3 bufory TX FIFO, a ramka 8 B przy 250 kbps
+//   zajmuje szynę ~0,5 ms. Wysłanie >3 ramek naraz w jednym cyklu kończy się
+//   HAL_ERROR dla 4. i kolejnych (tak ginęły 0x30, 0x64, 0x65).
+//   Dlatego ramki okresowe są rozłożone na różne fazy cyklu 10 ms —
+//   w jednym cyklu najwyżej 2 ramki (SDC + jedna inna).
+// ---------------------------------------------------------------------------
+constexpr uint32_t PHASE_CH_CURRENT   = 1;  // % 5   → 50 ms
+constexpr uint32_t PHASE_BOARD_STATUS = 2;  // % 10  → 100 ms
+constexpr uint32_t PHASE_CH_STATUS    = 4;  // % 10  → 100 ms
+constexpr uint32_t PHASE_INFO         = 8;  // % 100 → 1000 ms
+constexpr uint32_t PHASE_COMM_TEST    = 18; // % 100 → 1000 ms
+
 static uint32_t s_loop_count = 0;
 static uint8_t  s_alive      = 0;
 
@@ -166,7 +180,7 @@ void CAN_Task_loop() {
     }
 
     // co 50 ms (5 cykli × 10 ms) — ASMC_ChCurrent
-    if (s_loop_count % 5 == 0) {
+    if (s_loop_count % 5 == PHASE_CH_CURRENT) {
         auto enc = [&](uint8_t i) -> uint8_t {
             if (pdu.ch[i].state != PduChState::ON) return 255u;
             uint32_t raw = pdu.ch[i].current_mA / 50u;
@@ -184,11 +198,15 @@ void CAN_Task_loop() {
         can.Send(PUTM_CAN_M_ASMC_CH_CURRENT_FRAME_ID, curr);
     }
 
-    // co 100 ms (10 ticków × 10 ms)
+    // co 100 ms — health check + LEDy (bez TX)
     if (s_loop_count % 10 == 0) {
-        uint32_t now_ms = static_cast<uint32_t>(xTaskGetTickCount()) * portTICK_PERIOD_MS;
-
         check_fdcan_health();
+        update_leds(pdu);
+    }
+
+    // co 100 ms — ASMC_BoardStatus
+    if (s_loop_count % 10 == PHASE_BOARD_STATUS) {
+        uint32_t now_ms = static_cast<uint32_t>(xTaskGetTickCount()) * portTICK_PERIOD_MS;
 
         bool ic0_ok = (pdu.ic[0].init_stage == IcInitStage::RUNNING);
         bool ic1_ok = (pdu.ic[1].init_stage == IcInitStage::RUNNING);
@@ -222,7 +240,10 @@ void CAN_Task_loop() {
         status.ic0_selftest_u = static_cast<uint8_t>(pdu.ic[0].selftest_u_mV / 4u);
         status.ic1_selftest_u = static_cast<uint8_t>(pdu.ic[1].selftest_u_mV / 4u);
         can.Send(PUTM_CAN_M_ASMC_BOARD_STATUS_FRAME_ID, status);
+    }
 
+    // co 100 ms — ASMC_ChStatus
+    if (s_loop_count % 10 == PHASE_CH_STATUS) {
         // ASMC_ChStatus — stan kanałów
         // out_* = stan software state machine (ON = 1); hw_out_mask w IcDiagData
         //         zawiera hardware readback z BTS do celów diagnostycznych.
@@ -273,19 +294,20 @@ void CAN_Task_loop() {
         ch_status.retries_ebs     = sat7(pdu.ch[6].retries);
         ch_status.retries_res     = sat7(pdu.ch[7].retries);
         can.Send(PUTM_CAN_M_ASMC_CH_STATUS_FRAME_ID, ch_status);
-
-        update_leds(pdu);
     }
 
-    // co 1000 ms (100 ticków × 10 ms)
-    if (s_loop_count % 100 == 0) {
+    // co 1000 ms — ASMC_Info
+    if (s_loop_count % 100 == PHASE_INFO) {
         PUTM_CAN_M_asmc_info_t info{};
         info.fw_major    = 1;
         info.fw_minor    = 0;
         info.fw_patch    = 1;
         info.reset_cause = (RCC->CSR >> 24) & 0xFF;
         can.Send(PUTM_CAN_M_ASMC_INFO_FRAME_ID, info);
+    }
 
+    // co 1000 ms — ASMC_CommTest (dopiero po zakończeniu testu BTS)
+    if (s_loop_count % 100 == PHASE_COMM_TEST) {
         BtsCommTestResult test{};
         bts_comm_test_read(test);
         if (test.done) {

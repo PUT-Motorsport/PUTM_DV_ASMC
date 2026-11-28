@@ -1,5 +1,8 @@
 #include "Calc_Task.hpp"
 #include "iwdg.h"
+#include "ASSI.hpp"
+#include "IO_Task.hpp"
+#include "data.hpp"
 
 extern "C" void Calc_Task_run(void* argument) {
     Calc_Task_init();
@@ -23,6 +26,8 @@ static LedBlinker leds[] = {
 void Calc_Task_init() {
     for (auto& led : leds)
         HAL_GPIO_WritePin(led.port, led.pin, GPIO_PIN_RESET);
+
+    (void)assi_init();
 }
 
 void Calc_Task_loop() {
@@ -34,4 +39,27 @@ void Calc_Task_loop() {
             HAL_GPIO_TogglePin(led.port, led.pin);
         }
     }
+
+    const uint32_t now_ms = static_cast<uint32_t>(xTaskGetTickCount()) * portTICK_PERIOD_MS;
+#ifdef ASSI_TEST
+    // Sterowanie bitem assi_sig1 z ASMC_DvCmd (0x38, byte0 bit1):
+    //   assi_sig1=1 (i świeża ramka) → sekwencja testowa od początku
+    //   assi_sig1=0 lub brak DvCmd > IO_DV_CMD_TIMEOUT_MS → pasek zgaszony
+    DvCmd cmd{};
+    dv_cmd_read(cmd);
+    const bool assi_on = cmd.assi_sig1 && ((now_ms - cmd.tick_ms) < IO_DV_CMD_TIMEOUT_MS);
+
+    static bool s_prev_assi_on = false;
+    if (assi_on) {
+        if (!s_prev_assi_on)
+            assi_test_restart();
+        assi_test_update(now_ms);
+    } else {
+        assi_set_state(AssiState::OFF);
+        assi_update(now_ms);
+    }
+    s_prev_assi_on = assi_on;
+#else
+    assi_update(now_ms);
+#endif
 }
