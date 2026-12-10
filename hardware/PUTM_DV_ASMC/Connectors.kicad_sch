@@ -4149,7 +4149,7 @@
 		)
 		(uuid "6592cf29-8d28-478b-a408-9fdb8f7e241d")
 	)
-	(hierarchical_label "RES_SAFETY_IN"
+	(hierarchical_label "AS_SAFETY_IN"
 		(shape input)
 		(at 63.5 55.88 180)
 		(effects
@@ -4226,7 +4226,7 @@
 		)
 		(uuid "c863cdb7-cba2-4b70-8c98-9ed947352b23")
 	)
-	(hierarchical_label "RES_SAFETY_OUTPUT"
+	(hierarchical_label "AS_SAFETY_OUTPUT"
 		(shape input)
 		(at 63.5 53.34 180)
 		(effects

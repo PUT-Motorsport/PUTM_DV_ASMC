@@ -5903,7 +5903,7 @@
 		(uuid "ff5e810d-9c9c-4caa-b675-4d5f940edb36")
 	)
 	(image
-		(at -27.94 81.28)
+		(at -43.18 82.55)
 		(uuid "21449d92-2731-4b81-8258-c404f5de295a")
 		(data "iVBORw0KGgoAAAANSUhEUgAAA0oAAAFCCAIAAABAdLr+AAAAA3NCSVQICAjb4U/gAAAgAElEQVR4"
 			"nOydd3wUxfvHZ2f37hJIb/Reg0FAQEUgEAFRamhSQyIQpBMUC/qFL4oK0oPg9yeQEIKogH6BgCUg"
@@ -7434,7 +7434,7 @@
 		)
 		(uuid "039e6e41-0980-4b69-8839-c9258936d20b")
 	)
-	(hierarchical_label "RES_BYPASS_PIN"
+	(hierarchical_label "AS_RELAY_PIN"
 		(shape output)
 		(at 248.92 76.2 0)
 		(effects

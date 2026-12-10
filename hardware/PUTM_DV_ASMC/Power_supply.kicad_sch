@@ -2974,7 +2974,7 @@
 		)
 	)
 	(rectangle
-		(start 25.4 110.49)
+		(start 25.4 115.57)
 		(end 127 161.29)
 		(stroke
 			(width 0)
@@ -2998,7 +2998,7 @@
 		(uuid "25cd98de-1d6a-470e-9cd6-8eb32d5e1764")
 	)
 	(rectangle
-		(start 147.32 33.02)
+		(start 147.32 41.91)
 		(end 274.32 96.52)
 		(stroke
 			(width 0)
@@ -3010,7 +3010,7 @@
 		(uuid "ead9032a-f247-4865-815a-c0c84a4777f6")
 	)
 	(rectangle
-		(start 26.67 34.29)
+		(start 26.67 44.45)
 		(end 128.27 97.79)
 		(stroke
 			(width 0)
@@ -3023,13 +3023,11 @@
 	)
 	(text "POWER +5V TO +3.3V"
 		(exclude_from_sim no)
-		(at 25.4 114.3 0)
+		(at 24.892 112.776 0)
 		(effects
 			(font
 				(size 3 3)
-				(thickness 2)
-				(bold yes)
-				(italic yes)
+				(thickness 0.375)
 			)
 			(justify left)
 		)
@@ -3037,13 +3035,11 @@
 	)
 	(text "POWER VCC\nRPP & DECOUPLING"
 		(exclude_from_sim no)
-		(at 26.67 40.64 0)
+		(at 25.908 38.862 0)
 		(effects
 			(font
 				(size 3 3)
-				(thickness 2)
-				(bold yes)
-				(italic yes)
+				(thickness 0.375)
 			)
 			(justify left)
 		)
@@ -3051,13 +3047,11 @@
 	)
 	(text "POWER VCC TO +5V"
 		(exclude_from_sim no)
-		(at 147.32 36.83 0)
+		(at 147.066 39.116 0)
 		(effects
 			(font
 				(size 3 3)
-				(thickness 2)
-				(bold yes)
-				(italic yes)
+				(thickness 0.375)
 			)
 			(justify left)
 		)
