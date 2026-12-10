@@ -2313,10 +2313,10 @@
 	)
 	(text "Buzzer Section"
 		(exclude_from_sim no)
-		(at 142.24 16.764 0)
+		(at 151.384 16.256 0)
 		(effects
 			(font
-				(size 1.27 1.27)
+				(size 3 3)
 			)
 		)
 		(uuid "88473664-6141-4471-95a5-f8482c97685e")
@@ -2334,10 +2334,10 @@
 	)
 	(text "Safety Sensig"
 		(exclude_from_sim no)
-		(at 26.924 16.51 0)
+		(at 35.814 16.002 0)
 		(effects
 			(font
-				(size 1.27 1.27)
+				(size 3 3)
 			)
 		)
 		(uuid "cbdde6ff-e360-456d-a169-3198a3d4e5c0")

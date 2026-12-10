@@ -1338,7 +1338,7 @@
 		(uuid "6fd2b308-b20a-45bc-9fca-ad988f76a0b7")
 	)
 	(rectangle
-		(start 69.85 44.45)
+		(start 69.85 55.88)
 		(end 222.25 146.05)
 		(stroke
 			(width 0)
@@ -1361,19 +1361,17 @@
 	)
 	(text "POWER CONTROLLER DV COMPONENTS"
 		(exclude_from_sim no)
-		(at 69.85 48.26 0)
+		(at 68.834 51.562 0)
 		(effects
 			(font
 				(size 3 3)
-				(thickness 2)
-				(bold yes)
-				(italic yes)
+				(thickness 0.375)
 			)
 			(justify left)
 		)
 		(uuid "5039c790-111c-463d-a31a-b88ece882a14")
 	)
-	(text "1* 0 [Ohm] or 330 [Ohm]"
+	(text "1* 0 [Ohm] to classic SPI\n   330 [Ohm] Daisy Chain"
 		(exclude_from_sim no)
 		(at 199.39 133.35 0)
 		(effects
@@ -3978,7 +3976,7 @@
 				)
 			)
 		)
-		(property "Value" "330R"
+		(property "Value" "0R"
 			(at 135.89 91.44 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4812,7 +4810,7 @@
 				)
 			)
 		)
-		(property "Value" "330R"
+		(property "Value" "0R"
 			(at 135.89 83.82 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5080,7 +5078,7 @@
 				)
 			)
 		)
-		(property "Value" "330R"
+		(property "Value" "0R"
 			(at 135.89 86.36 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5292,7 +5290,7 @@
 				)
 			)
 		)
-		(property "Value" "330R"
+		(property "Value" "0R"
 			(at 135.89 88.9 90)
 			(show_name no)
 			(do_not_autoplace no)
